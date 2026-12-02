@@ -81,14 +81,15 @@ public class BOM_Aviva extends LinearOpMode {
 
             // 4. Control positions using Gamepad 1 buttons
             // Servo ranges are fractional values strictly between 0.0 and 1.0
-            if (gamepad1.y) {
+            if (gamepad1.dpad_up) {
                 // Move to minimum position (typically 0 degrees)
                FlowerPicker.setPosition(0.55);
             }
-            else if (gamepad1.b) {
+            else if (gamepad1.dpad_down) {
                 // Move to center position (typically 90 degrees)
                 FlowerPicker.setPosition(0.167);
             }
+
             if (gamepad1.a) {
                 Feed.setPosition(1.0);
             } else if (gamepad1.x) {
@@ -97,9 +98,15 @@ public class BOM_Aviva extends LinearOpMode {
                 Feed.setPosition(0.5);
             }
 
-            double launch = gamepad1.right_trigger;
+            double launch = 0.6; // magic number
+            if (gamepad1.right_trigger>0.1)
+            {
+                launch = gamepad1.right_trigger * 0.7; // Manual setpoint
+            }
+
+            //double launch = gamepad1.right_trigger;
             double intake = gamepad1.left_trigger;
-            driveTrain.SetMechTechSpeed(launch,intake);
+            driveTrain.SetMechTechSpeed (launch,intake);
 
 
             // Choose to drive using either Tank Mode, or POV Mode
@@ -118,7 +125,8 @@ public class BOM_Aviva extends LinearOpMode {
             // Show the elapsed game time and wheel power.
             telemetry.addData("Status", "Run Time: %s", runtime);
             telemetry.addData("Motors", "left (%.2f), right (%.2f)", driveTrain.getLeftPower(), driveTrain.getRightPower());
-            telemetry.addData("Mech", "launch (%.2f), intake (%.2f)", launch, intake);
+            telemetry.addData("Mech", "launch (%.2f), intake  (%.2f)", launch, intake);
+            telemetry.addData("Vel", "launch (%.2f) ticks per second", driveTrain.GetLaunchSpeed());
             telemetry.update();
         }
 

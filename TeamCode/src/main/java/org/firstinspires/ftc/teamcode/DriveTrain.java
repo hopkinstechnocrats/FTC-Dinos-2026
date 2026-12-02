@@ -204,6 +204,10 @@ public class DriveTrain {
         launch.setPower(LaunchPower);
         intake.setPower(IntakePower);
     }
+
+    public double GetLaunchSpeed(){
+        return launch.getVelocity();
+    }
 }
 
 
