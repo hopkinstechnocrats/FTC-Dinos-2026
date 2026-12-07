@@ -31,49 +31,46 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
-
+import com.qualcomm.robotcore.hardware.Servo;
 
 /*
- * This file contains a minimal example of a Linear "OpMode". An OpMode is a 'program' that runs in either
- * the autonomous or the teleop period of an FTC match. The names of OpModes appear on the menu
- * of the FTC Driver Station. When a selection is made from the menu, the corresponding OpMode
- * class is instantiated on the Robot Controller and executed.
+ * Basic Teleop for a two wheeled robot: POV (arcade) drive on the left and right sticks.
  *
- * This particular OpMode just executes a basic Tank Drive Teleop for a two wheeled robot
- * It includes all the skeletal structure that all linear OpModes contain.
+ * The drive hardware itself lives in DriveTrain, which is shared with AOM_Aviva. That guarantees
+ * teleop and auto use the same motor names and the same left/right direction convention, so a
+ * direction fix only ever has to be made in one place.
  *
- * Use Android Studio to Copy this Class, and Paste it into your team's code folder with a new name.
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  */
 
-@TeleOp(name="BOM_Aviva", group="Linear OpMode")
+@TeleOp(name = "BOM_Aviva", group = "Aviva")
 //@Disabled
 public class BOM_Aviva extends LinearOpMode {
 
     // Declare OpMode members.
-    private ElapsedTime runtime = new ElapsedTime();
-    private DcMotor leftDrive = null;
-    private DcMotor rightDrive = null;
+    private final ElapsedTime runtime = new ElapsedTime();
+    private DriveTrain driveTrain;
+
+    // 1. Declare the Servo object
+    private Servo FlowerPicker;
+    private Servo Feed;
 
     @Override
     public void runOpMode() {
+        // Looks up the drive motors and applies the shared direction convention.
+        driveTrain = new DriveTrain(this);
+
+        // 2. Map the servo to the hardware configuration name (e.g., "test_servo")
+        FlowerPicker = hardwareMap.get(Servo.class, "FlowerPicker");
+        Feed = hardwareMap.get(Servo.class, "Feed");
+
+        // 3. Optional: Set an initial fallback or starting position (0.5 is center)
+        FlowerPicker.setPosition(0.5);
+        Feed.setPosition(0.5);
+
         telemetry.addData("Status", "Initialized");
         telemetry.update();
-
-        // Initialize the hardware variables. Note that the strings used here as parameters
-        // to 'get' must correspond to the names assigned during the robot configuration
-        // step (using the FTC Robot Controller app on the phone).
-        leftDrive  = hardwareMap.get(DcMotor.class, "left_drive");
-        rightDrive = hardwareMap.get(DcMotor.class, "right_drive");
-
-        // To drive forward, most robots need the motor on one side to be reversed, because the axles point in opposite directions.
-        // Pushing the left stick forward MUST make robot go forward. So adjust these two lines based on your first test drive.
-        // Note: The settings here assume direct drive on left and right wheels.  Gear Reduction or 90 Deg drives may require direction flips
-        leftDrive.setDirection(DcMotor.Direction.FORWARD);
-        rightDrive.setDirection(DcMotor.Direction.REVERSE);
 
         // Wait for the game to start (driver presses START)
         waitForStart();
@@ -82,9 +79,42 @@ public class BOM_Aviva extends LinearOpMode {
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
 
-            // Setup a variable for each drive wheel to save power level for telemetry
-            double leftPower;
-            double rightPower;
+            // 4. Control positions using Gamepad 1 buttons
+            // Servo ranges are fractional values strictly between 0.0 and 1.0
+            if (gamepad1.dpad_up) {
+                // Move to minimum position (typically 0 degrees)
+               FlowerPicker.setPosition(0.55);
+            }
+            else if (gamepad1.dpad_down) {
+                // Move to center position (typically 90 degrees)
+                FlowerPicker.setPosition(0.167);
+            }
+
+            if (gamepad1.a) {
+                Feed.setPosition(1.0);
+            } else if (gamepad1.x) {
+                Feed.setPosition(0.0);
+            } else {
+                Feed.setPosition(0.5);
+            }
+
+            double launch = 1180; //Ticks per second
+
+            //double launch = 0.6; // magic number
+            if (gamepad1.right_trigger>0.1)
+            {
+                launch = (gamepad1.right_trigger * 200) + 1100; // ticks per second
+               // launch = gamepad1.right_trigger * 0.7; // Manual setpoint
+            }
+
+            //double launch = gamepad1.right_trigger;
+            double intake = 1.0;
+            if (gamepad1.left_bumper)
+            {
+                intake = -1; // reverse
+            }
+            driveTrain.SetMechTechSpeed (launch,intake);
+
 
             // Choose to drive using either Tank Mode, or POV Mode
             // Comment out the method that's not used.  The default below is POV.
@@ -93,22 +123,21 @@ public class BOM_Aviva extends LinearOpMode {
             // - This uses basic math to combine motions and is easier to drive straight.
             double drive = -gamepad1.left_stick_y;
             double turn  =  gamepad1.right_stick_x;
-            leftPower    = Range.clip(drive + turn, -1.0, 1.0) ;
-            rightPower   = Range.clip(drive - turn, -1.0, 1.0) ;
+            driveTrain.driveArcade(drive, turn);
 
             // Tank Mode uses one stick to control each wheel.
             // - This requires no math, but it is hard to drive forward slowly and keep straight.
-            // leftPower  = -gamepad1.left_stick_y ;
-            // rightPower = -gamepad1.right_stick_y ;
-
-            // Send calculated power to wheels
-            leftDrive.setPower(leftPower);
-            rightDrive.setPower(rightPower);
+            // driveTrain.tankDrive(-gamepad1.left_stick_y, -gamepad1.right_stick_y);
 
             // Show the elapsed game time and wheel power.
-            telemetry.addData("Status", "Run Time: " + runtime.toString());
-            telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftPower, rightPower);
+            telemetry.addData("Status", "Run Time: %s", runtime);
+            telemetry.addData("Motors", "left (%.2f), right (%.2f)", driveTrain.getLeftPower(), driveTrain.getRightPower());
+            telemetry.addData("Mech", "launch (%.2f), intake  (%.2f)", launch, intake);
+            telemetry.addData("Vel", "launch (%.2f) ticks per second", driveTrain.GetLaunchSpeed());
             telemetry.update();
         }
+
+        // Driver pressed STOP: make sure the wheels are powered off before the OpMode exits.
+        driveTrain.stop();
     }
 }
