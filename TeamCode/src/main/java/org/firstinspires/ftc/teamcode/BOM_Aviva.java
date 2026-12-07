@@ -98,14 +98,21 @@ public class BOM_Aviva extends LinearOpMode {
                 Feed.setPosition(0.5);
             }
 
-            double launch = 0.6; // magic number
+            double launch = 1180; //Ticks per second
+
+            //double launch = 0.6; // magic number
             if (gamepad1.right_trigger>0.1)
             {
-                launch = gamepad1.right_trigger * 0.7; // Manual setpoint
+                launch = (gamepad1.right_trigger * 200) + 1100; // ticks per second
+               // launch = gamepad1.right_trigger * 0.7; // Manual setpoint
             }
 
             //double launch = gamepad1.right_trigger;
-            double intake = gamepad1.left_trigger;
+            double intake = 1.0;
+            if (gamepad1.left_bumper)
+            {
+                intake = -1; // reverse
+            }
             driveTrain.SetMechTechSpeed (launch,intake);
 
 

@@ -72,6 +72,14 @@ public class DriveTrain {
 
         intake.setZeroPowerBehavior(RobotConstants.ZERO_POWER_BEHAVIOR);
         launch.setZeroPowerBehavior(RobotConstants.ZERO_POWER_BEHAVIOR);
+
+        // Launch PID Coefficients
+        launch.setVelocityPIDFCoefficients(
+                20,//P
+                0.1, //I
+                0, //D
+                14 //F
+        );
     }
 
     /**
@@ -201,7 +209,10 @@ public class DriveTrain {
 
 
     public void SetMechTechSpeed (double LaunchPower,double IntakePower){
-        launch.setPower(LaunchPower);
+        //launch.setPower(LaunchPower);
+        launch.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        launch.setVelocity(LaunchPower);
+
         intake.setPower(IntakePower);
     }
 
